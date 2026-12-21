@@ -60,13 +60,14 @@ def load_thesis_credit_card_dataset(data_dir: str = "./data"):
     return X, y, "Credit Card Approval (Thesis)"
 
 
-def load_taiwan_credit_default():
+def load_taiwan_credit_default(data_dir: str = "./data"):
     """
     Loads the UCI Taiwan Default of Credit Card Clients dataset (N=30,000, 23 features).
     y = 1 -> Default next month (~22.12%)
     y = 0 -> Non-default (~77.88%)
     """
-    ds = fetch_openml(data_id=42477, as_frame=True, parser="auto")
+    cache_dir = os.path.join(data_dir, "openml_cache")
+    ds = fetch_openml(data_id=42477, data_home=cache_dir, as_frame=True, parser="auto")
     X = ds.data.copy()
     y = ds.target.astype(int)
 
@@ -80,13 +81,14 @@ def load_taiwan_credit_default():
     return X, y, "Taiwan Credit Default (UCI)"
 
 
-def load_german_credit():
+def load_german_credit(data_dir: str = "./data"):
     """
     Loads the Statlog German Credit dataset (N=1,000, 20 features).
     y = 1 -> Bad credit risk / Default (30.0%)
     y = 0 -> Good credit risk (70.0%)
     """
-    ds = fetch_openml(data_id=31, as_frame=True, parser="auto")
+    cache_dir = os.path.join(data_dir, "openml_cache")
+    ds = fetch_openml(data_id=31, data_home=cache_dir, as_frame=True, parser="auto")
     X = ds.data.copy()
     # Target in OpenML 31 is 'bad' vs 'good'
     y = (ds.target.astype(str).str.lower() == "bad").astype(int)
@@ -98,13 +100,54 @@ def load_german_credit():
     return X, y, "German Credit Risk (UCI)"
 
 
+def load_hmeq_credit(data_dir: str = "./data"):
+    """
+    Loads the Home Equity Loan Default (HMEQ) dataset (OpenML ID 43337, N=5,960, 12 features).
+    Mixed numeric + categorical (REASON, JOB).
+    y = 1 -> Default (BAD = 1, ~19.95%)
+    y = 0 -> Non-default (BAD = 0, ~80.05%)
+    """
+    cache_dir = os.path.join(data_dir, "openml_cache")
+    ds = fetch_openml(data_id=43337, data_home=cache_dir, as_frame=True, parser="auto")
+    df = ds.frame.copy()
+    y = df["BAD"].astype(int)
+    X = df.drop(columns=["BAD"])
+    for col in X.select_dtypes(include=["category", "string"]).columns:
+        X[col] = X[col].astype(object)
+    return X, y, "Home Equity Loan (HMEQ)"
+
+
+def load_polish_bankruptcy(data_dir: str = "./data"):
+    """
+    Loads the UCI Polish Companies Bankruptcy dataset (OpenML ID 46950, N=5,910, 64 financial ratios).
+    Extreme imbalance: y = 1 -> Bankrupt (~6.94%, 13.41:1 imbalance ratio).
+    """
+    cache_dir = os.path.join(data_dir, "openml_cache")
+    ds = fetch_openml(data_id=46950, data_home=cache_dir, as_frame=True, parser="auto")
+    X = ds.data.copy()
+    for col in X.columns:
+        X[col] = pd.to_numeric(X[col], errors="coerce")
+    y = (ds.target.astype(str).str.lower().isin(["yes", "1", "true"])).astype(int)
+    return X, y, "Polish Bankruptcy (UCI)"
+
+
 def get_all_datasets(data_dir: str = "./data"):
     datasets = [
         load_thesis_credit_card_dataset(data_dir),
-        load_taiwan_credit_default(),
-        load_german_credit(),
+        load_taiwan_credit_default(data_dir),
+        load_german_credit(data_dir),
     ]
     return datasets
+
+
+def get_five_datasets(data_dir: str = "./data"):
+    return [
+        load_thesis_credit_card_dataset(data_dir),
+        load_taiwan_credit_default(data_dir),
+        load_german_credit(data_dir),
+        load_hmeq_credit(data_dir),
+        load_polish_bankruptcy(data_dir),
+    ]
 
 
 if __name__ == "__main__":
